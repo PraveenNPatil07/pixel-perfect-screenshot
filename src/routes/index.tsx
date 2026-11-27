@@ -1,23 +1,30 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { ArrowRight, ArrowUpRight, Bookmark, CircleDot, Code2, GitFork, Github, Globe2, Sparkles, Star, TrendingUp } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyState, ErrorNotice, IssueCard, Language, LoadingState, PageHeading, RepoCard, RouteError, SearchForm, SectionHeading, Stat } from '@/components/reposcope-ui';
+import { issuesQuery, pageHead, repositoriesQuery, trendingSearch, formatNumber } from '@/lib/github';
+import { useSaved } from '@/lib/saved';
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
-export const Route = createFileRoute("/")({
-  component: Index,
+export const Route = createFileRoute('/')({
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(repositoriesQuery(trendingSearch())), context.queryClient.ensureQueryData(issuesQuery('label:"good first issue"'))]); },
+  head: () => pageHead('Dashboard', 'Understand repositories. Discover opportunities. Build better software with RepoScope’s live GitHub intelligence.'),
+  component: Dashboard, pendingComponent: LoadingState, errorComponent: RouteError, notFoundComponent: () => <EmptyState title="Dashboard unavailable" description="Please return to RepoScope shortly." />,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
+function Dashboard() {
+  const navigate = useNavigate();
+  const { data: trending, refetch: reloadTrending } = useSuspenseQuery(repositoriesQuery(trendingSearch()));
+  const { data: opportunities, refetch: reloadIssues } = useSuspenseQuery(issuesQuery('label:"good first issue"'));
+  const { recent, items } = useSaved();
+  const repos = trending.data?.items ?? [];
+  const distribution = Object.entries(repos.reduce<Record<string, number>>((counts, repo) => { if (repo.language) counts[repo.language] = (counts[repo.language] ?? 0) + 1; return counts; }, {})).sort((a, b) => b[1] - a[1]);
+  return <div className="page-enter"><PageHeading title="Welcome to RepoScope" subtitle="A little curiosity. A world of open-source possibilities."><span className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-[11px] text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" />Live GitHub data</span></PageHeading>
+    <section className="search-band mb-7"><div className="mb-4 flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="text-sm font-medium">What will you explore today?</h2></div><SearchForm onSearch={q => { if (q) void navigate({ to: '/explorer', search: { q } }); }} /><div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-muted-foreground"><span>Popular searches</span>{['facebook/react', 'vercel/next.js', 'microsoft/vscode'].map(q => <Link key={q} to="/explorer" search={{ q }} className="flex items-center gap-1.5 hover:text-primary">{q}<ArrowUpRight className="h-3 w-3" /></Link>)}</div></section>
+    <section className="stats-grid mb-9"><Stat label="Active repositories" value={trending.data ? formatNumber(trending.data.total_count) : '—'} icon={<Github className="h-4 w-4 text-info" />} note="1k+ stars · pushed in the last 7 days" /><Stat label="Contribution opportunities" value={opportunities.data ? formatNumber(opportunities.data.total_count) : '—'} icon={<CircleDot className="h-4 w-4 text-primary" />} note="Open issues labeled good first issue" /><Stat label="Languages in the spotlight" value={trending.data ? distribution.length : '—'} icon={<Code2 className="h-4 w-4 text-warning" />} note="Across the 12 featured repositories" /><Stat label="Your saved items" value={items.length} icon={<Bookmark className="h-4 w-4 text-muted-foreground" />} note="Your next project starts here" /></section>
+    <div className="dashboard-columns"><div className="min-w-0"><section className="mb-9"><SectionHeading title="Trending repositories"><Button asChild variant="ghost" size="sm" className="text-xs text-muted-foreground"><Link to="/explorer" search={{ q: trendingSearch() }}>View all<ArrowRight /></Link></Button></SectionHeading><div className="mb-4 flex items-center gap-2 text-[11px] text-muted-foreground"><TrendingUp className="h-3.5 w-3.5 text-primary" />Star leaders active this week</div>{trending.error ? <ErrorNotice message={trending.error} onRetry={() => void reloadTrending()} /> : <div className="repo-grid">{repos.slice(0, 3).map(repo => <RepoCard key={repo.id} repository={repo} />)}</div>}</section>
+    <section className="mb-9"><SectionHeading title="Recently explored"><span className="text-[11px] text-muted-foreground">Your trail of discovery</span></SectionHeading>{recent.length ? <div className="divide-y divide-border">{recent.slice(0, 4).map(repo => <Link key={repo.id} to="/explorer" search={{ q: repo.full_name }} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="flex min-w-0 items-center gap-3"><img src={repo.owner.avatar_url} alt="" className="h-8 w-8 rounded-md" /><div className="min-w-0"><p className="truncate text-xs font-medium">{repo.full_name}</p><p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">{repo.description}</p></div></div><div className="flex items-center gap-5"><Language name={repo.language} /><ArrowUpRight className="h-4 w-4 text-muted-foreground" /></div></Link>)}</div> : <div className="flex min-h-32 items-center justify-center gap-4 rounded-md border border-dashed border-border p-6"><Globe2 className="h-6 w-6 shrink-0 text-muted-foreground" /><div><p className="text-xs font-medium">A fresh start, endless possibilities</p><p className="mt-1 text-[11px] text-muted-foreground">Your recently explored repositories will appear here.</p></div><Button asChild variant="ghost" size="icon"><Link to="/explorer" title="Explore repositories" aria-label="Explore repositories"><ArrowRight /></Link></Button></div>}</section>
+    <section><SectionHeading title="Popular languages"><span className="text-[11px] text-muted-foreground">Featured repositories</span></SectionHeading><div className="flex flex-wrap gap-3">{distribution.slice(0, 6).map(([language, count]) => <Button key={language} asChild variant="outline" className="h-11 gap-4 bg-card text-xs"><Link to="/explorer" search={{ q: `language:${language} stars:>1000` }}><Language name={language} /><span className="text-muted-foreground">{count}<ArrowUpRight className="ml-2 inline h-3 w-3" /></span></Link></Button>)}</div></section></div>
+    <aside className="dashboard-aside"><section className="mb-8"><SectionHeading title="Make your first contribution"><GitFork className="h-4 w-4 text-primary" /></SectionHeading><p className="mb-2 text-[11px] leading-5 text-muted-foreground">Small steps. Meaningful impact.</p>{opportunities.error ? <ErrorNotice message={opportunities.error} onRetry={() => void reloadIssues()} /> : opportunities.data?.items.slice(0, 3).map(issue => <IssueCard key={issue.id} issue={issue} compact />)}<Button asChild variant="outline" className="mt-5 w-full text-xs"><Link to="/discovery">Discover opportunities<ArrowRight /></Link></Button></section>
+    <section className="border-t border-border pt-6"><div className="mb-3 flex items-center gap-2"><Code2 className="h-4 w-4 text-info" /><h2 className="text-sm font-medium">Better together.</h2></div><p className="text-xs leading-6 text-muted-foreground">Find the project that fits your curiosity. Compare its community, languages, and activity.</p><Button asChild variant="ghost" className="mt-3 px-0 text-xs text-primary"><Link to="/compare">Compare repositories<ArrowRight /></Link></Button></section></aside></div>
+  </div>;
 }

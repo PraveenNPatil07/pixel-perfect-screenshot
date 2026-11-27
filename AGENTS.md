@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep public GitHub REST reads in a typed, credential-free API module with TanStack Query caching; public exploration needs no account or exposed secrets.
+- Give each product module its own TanStack route and share the app shell and repository/issue display components to keep navigation and behavior consistent.
+- Keep bookmarks and recent history behind a React context with hydration-safe browser storage; this isolates local persistence for a future account-backed adapter.
