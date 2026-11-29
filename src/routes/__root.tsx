@@ -12,8 +12,8 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AppShell } from '@/components/app-shell';
-import { SavedProvider } from '@/lib/saved';
+import { AppShell } from "@/components/app-shell";
+import { SavedProvider } from "@/lib/saved";
 
 function NotFoundComponent() {
   return (
@@ -84,17 +84,26 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "RepoScope" },
-      { name: "description", content: "Understand repositories. Discover opportunities. Build better software." },
+      {
+        name: "description",
+        content: "Understand repositories. Discover opportunities. Build better software.",
+      },
       { name: "author", content: "RepoScope" },
       { property: "og:title", content: "RepoScope" },
-      { property: "og:description", content: "Understand repositories. Discover opportunities. Build better software." },
+      {
+        property: "og:description",
+        content: "Understand repositories. Discover opportunities. Build better software.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-      { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
-      { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=Space+Grotesk:wght@400;500;600;700&display=swap' },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;550;600;650;700&family=JetBrains+Mono:wght@400;500;600&display=swap",
+      },
       {
         rel: "stylesheet",
         href: appCss,
@@ -128,7 +137,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <SavedProvider><AppShell><Outlet /></AppShell></SavedProvider>
+      <SavedProvider>
+        <AppShell>
+          <Outlet />
+        </AppShell>
+      </SavedProvider>
     </QueryClientProvider>
   );
 }
