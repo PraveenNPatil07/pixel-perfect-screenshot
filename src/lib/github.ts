@@ -11,6 +11,9 @@ export interface SearchResult<T> { total_count: number; incomplete_results: bool
 export type ApiResult<T> = { data: T; error: null } | { data: null; error: string };
 
 export const searchSchema = z.object({ q: z.string().optional(), page: z.coerce.number().int().min(1).max(100).optional(), language: z.string().optional(), label: z.enum(['good first issue', 'help wanted', 'all']).optional(), repo: z.string().optional(), left: z.string().optional(), right: z.string().optional() });
+export type SearchParams = z.output<typeof searchSchema>;
+export function validateSearch(input: unknown): SearchParams { return searchSchema.parse(input); }
+
 export function parseRepository(value: string): string | null {
   const cleaned = value.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, '').replace(/\/$/, '').replace(/\.git$/, '');
   return /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(cleaned) ? cleaned : null;
